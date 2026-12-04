@@ -1,8 +1,12 @@
 const { ipcRenderer } = require('electron');
 const querystring = require('querystring');
+const { onTap } = require('./tap.js');
 
 let cartList = new Array();
 let cost = 0;
+// True while a purchase request is on its way, so a double tap (or a bouncing
+// touchscreen) on the confirm button cannot send the transaction twice.
+let purchasing = false;
 const ChipiChapa_ID = 26;
 
 document.addEventListener('DOMContentLoaded', e => {
@@ -46,7 +50,9 @@ module.exports.RenderCart = () => {
     let cartElement = document.createElement('p');
     cartElement.innerHTML = `${cartList[i].amount}x - ${cartList[i].name}`
     cartElement.className = "cartItem";
-    cartElement.addEventListener("touchstart", () => RemoveFromCart(i));
+    // Not 'touchstart': that fired as soon as a finger landed, so trying to
+    // scroll the cart removed the item under the finger.
+    onTap(cartElement, () => RemoveFromCart(i));
 
     document.getElementById('cartList').append(cartElement);
   }
@@ -90,6 +96,9 @@ function playChipiChapaSound() {
 
 function confirmPurchase(e) {
   e.preventDefault();
+  // Opening the dialog again is a deliberate new attempt, so never stay
+  // locked if an earlier request got no answer.
+  purchasing = false;
   document.getElementById("confirmOldBalance").innerHTML = document.getElementById("balance").innerHTML;
   document.getElementById("confirmProductTotal").innerHTML = "€" + Math.abs(Number(cost)).toFixed(2);
   document.getElementById("confirmNewBalance").innerHTML = document.getElementById("newBalance").innerHTML.split(" ")[2];
@@ -105,6 +114,8 @@ function confirmPurchase(e) {
 // Event for when the user click purchase. Send a request to Koala
 // to handle the payment for us.
 function purchase() {
+  if (purchasing) return;
+
   if (document.getElementById("confirmNewBalance").innerHTML.indexOf("-") != -1) {
     let errSound = new Audio('../../static/audio/error.mp3');
     errSound.volume = 1;
@@ -138,6 +149,7 @@ function purchase() {
     return
   }
 
+  purchasing = true;
   ipcRenderer.send('request', {
     name: 'purchase',
     type: 'POST',
@@ -148,6 +160,10 @@ function purchase() {
 
 // Handle purchase response
 ipcRenderer.on('purchase', (event, arg) => {
+  // The API helper first reports an empty answer as soon as the response
+  // starts; wait for the real one before unlocking.
+  if (arg.err === null && arg.data === null) return;
+  purchasing = false;
   console.log(arg)
   if (arg.err !== null) {
     console.error(arg.err);
