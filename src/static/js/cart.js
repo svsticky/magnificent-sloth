@@ -12,10 +12,7 @@ const ChipiChapa_ID = 26;
 document.addEventListener('DOMContentLoaded', e => {
   document.getElementById('purchase').addEventListener('click', confirmPurchase);
   document.getElementById('purchaseConfirmed').addEventListener('click', purchase);
-  // A stray tap next to the confirmation dialog should not close it.
-  $('.ui.modal.confirmPurchase')
-    .modal({ closable: false })
-    .modal('attach events', '#purchase', 'show');
+  $('.ui.modal.confirmPurchase').modal('attach events', '#purchase', 'show');
 });
 
 // Puts the given product in the cart or increments it if
