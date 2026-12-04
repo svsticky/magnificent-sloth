@@ -62,6 +62,13 @@
 
 .favorite-overlay {
   font-size: 2em;
+  /* Big enough to hit with a finger without touching the rest of the card */
+  min-width: 56px;
+  min-height: 48px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 /* fix for consistency of emoji size */
 .favorite-overlay.favorited {
@@ -116,6 +123,9 @@
   min-height: 167px;
 }
 
-.content a:hover {
-  color: var(--board-color) !important;
+/* Only on real mice: on a touchscreen the hover color sticks after a tap */
+@media (hover: hover) {
+  .content a:hover {
+    color: var(--board-color) !important;
+  }
 }

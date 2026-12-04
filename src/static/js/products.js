@@ -2,6 +2,7 @@ const { ipcRenderer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { AddToCart } = require('./cart.js');
+const { onTap } = require('./tap.js');
 const querystring = require('querystring');
 
 module.exports.GetProducts = (uuid) => {
@@ -98,26 +99,7 @@ function renderProduct(prod, categoryName, isFavorite, recent = false) {
     html.getElementsByClassName('productImage')[0].src = prod.image_url
   }
 
-  let touchStartX = 0;
-  let touchStartY = 0;
-  let touchMoved = false;
-
-  html.addEventListener('touchstart', (e) => {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    touchMoved = false;
-  }, { passive: true });
-
-  html.addEventListener('touchmove', (e) => {
-    const dx = Math.abs(e.touches[0].clientX - touchStartX);
-    const dy = Math.abs(e.touches[0].clientY - touchStartY);
-    if (dx > 8 || dy > 8) touchMoved = true;
-  }, { passive: true });
-
-  html.addEventListener("click", () => {
-    if (touchMoved) return;
-    AddToCart(prod);
-  });
+  onTap(html, () => AddToCart(prod));
 
   const favoriteButton = html.getElementsByClassName('favorite-overlay')[0];
 
@@ -125,10 +107,9 @@ function renderProduct(prod, categoryName, isFavorite, recent = false) {
 
   if (isFavorite) favoriteButton.classList.add("favorited");
 
-  favoriteButton.addEventListener('click', (event) => {
-    event.stopPropagation();
-    addToFavorites(html, prod.id);
-  });
+  // A press on the star must never add the product to the cart as well.
+  favoriteButton.addEventListener('pointerup', (event) => event.stopPropagation());
+  onTap(favoriteButton, () => addToFavorites(html, prod.id));
 
   // document.getElementById(recent ? 'recentList' : prod.category).append(html);
   document.getElementById(categoryName.toLowerCase()).append(html);

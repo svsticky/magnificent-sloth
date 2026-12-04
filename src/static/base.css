@@ -1,3 +1,27 @@
 :root {
 	--board-color: #b21b21;
 }
+
+/* Touchscreen kiosk: a long press or a drag should never select text, open a
+   magnifier/callout or start dragging an image or link; it should only scroll.
+   pan-x/pan-y also turns off pinch and double-tap zoom. */
+html {
+	touch-action: pan-x pan-y;
+}
+
+body {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+input,
+textarea {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+img,
+a {
+	-webkit-user-drag: none;
+}
